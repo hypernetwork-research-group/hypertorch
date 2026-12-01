@@ -164,6 +164,38 @@ def mock_hypergraph_with_missing_labels() -> HIFHypergraph:
 
 
 @pytest.fixture
+def mock_hypergraph_two_missing() -> HIFHypergraph:
+    return HIFHypergraph(
+        network_type="undirected",
+        nodes=[
+            {"node": "0", "attrs": {}},
+            {"node": "1", "attrs": {"label": "classification"}},
+            {"node": "2", "attrs": {}},
+        ],
+        hyperedges=[{"edge": "0", "attrs": {"weight": 1.0}}],
+        incidences=[
+            {"node": "0", "edge": "0"},
+            {"node": "1", "edge": "0"},
+            {"node": "2", "edge": "0"},
+        ],
+    )
+
+
+@pytest.fixture
+def mock_hypergraph_attrs_missing() -> HIFHypergraph:
+    return HIFHypergraph(
+        network_type="undirected",
+        nodes=[{"node": "0"}, {"node": "1"}, {"node": "2", "attrs": {"label": "classification"}}],
+        hyperedges=[{"edge": "0"}, {"edge": "1"}],
+        incidences=[
+            {"node": "0", "edge": "0"},
+            {"node": "1", "edge": "1"},
+            {"node": "2", "edge": "1"},
+        ],
+    )
+
+
+@pytest.fixture
 def mock_hdata() -> HData:
     x = torch.ones((2, 1), dtype=torch.float)
     hyperedge_index = torch.tensor([[0, 1], [0, 0]], dtype=torch.long)
@@ -1067,13 +1099,26 @@ def test_process_hypergraph_with_label_values(mock_hypergraph_with_labels):
     assert torch.equal(hdata.y, expected)
 
 
-def test_process_hypergraph_with_missing_labels(mock_hypergraph_with_missing_labels):
+@pytest.mark.parametrize(
+    "fixture_name, expected_missing_ids",
+    [
+        pytest.param("mock_hypergraph_with_missing_labels", "['1']", id="one_label_missing"),
+        pytest.param("mock_hypergraph_two_missing", "['0', '2']", id="two_labels_missing"),
+        pytest.param("mock_hypergraph_attrs_missing", "['0', '1']", id="attrs_key_missing"),
+    ],
+)
+def test_process_hypergraph_with_missing_labels_cases(
+    request,
+    fixture_name,
+    expected_missing_ids,
+):
+    hypergraph = request.getfixturevalue(fixture_name)
+
     with pytest.raises(
-        ValueError, match=(re.escape("Node label attribute is missing for nodes: ['1']."))
+        ValueError,
+        match=(re.escape(f"Node label attribute is missing for nodes: {expected_missing_ids}.")),
     ):
-        HIFProcessor.process_hypergraph(
-            mock_hypergraph_with_missing_labels, task=TaskEnum.NODE_CLASSIFICATION
-        )
+        HIFProcessor.process_hypergraph(hypergraph, task=TaskEnum.NODE_CLASSIFICATION)
 
 
 def test_process_hypergraph_without_labels(mock_sample_hypergraph):
