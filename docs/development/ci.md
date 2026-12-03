@@ -29,7 +29,7 @@ Check [Troubleshooting](../development/ci.md#troubleshooting) for common failure
 
 ## Notes
 
-- Daily macOS integration tests start after all five macOS unit jobs pass.
+- Daily macOS integration tests start after all five macos-test jobs pass.
 
 - The dataset loading and enrichment tests use datasets with at most 10,000 nodes
   and at most 10,000 hyperedges, with an additional exclusion for `citeseer`.
