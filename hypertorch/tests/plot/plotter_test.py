@@ -1,5 +1,7 @@
 from collections.abc import Sequence
 from pathlib import Path
+import sys
+from unittest.mock import MagicMock
 import pytest
 import pandas as pd
 
@@ -33,9 +35,20 @@ def test_plotter_is_plotting_available_missing_dependency(monkeypatch: pytest.Mo
     assert Plotter._is_plotting_available() is False
 
 
-def test_plotter_init_plotting_success() -> None:
+def test_plotter_init_plotting_success(monkeypatch: pytest.MonkeyPatch) -> None:
+    mock_matplotlib = MagicMock()
+    mock_plt = MagicMock()
+    mock_matplotlib.pyplot = mock_plt
+
+    monkeypatch.setattr(Plotter, "_is_plotting_available", staticmethod(lambda: True))
+    monkeypatch.setitem(sys.modules, "matplotlib", mock_matplotlib)
+    monkeypatch.setitem(sys.modules, "matplotlib.pyplot", mock_plt)
+
     plt = Plotter._init_plotting()
-    assert plt is not None
+
+    assert plt is mock_plt
+    mock_matplotlib.use.assert_called_once_with("Agg")
+    mock_plt.style.use.assert_called_once_with("seaborn-v0_8-whitegrid")
 
 
 def test_plotter_init_plotting_missing_raises_import_error(monkeypatch: pytest.MonkeyPatch) -> None:
