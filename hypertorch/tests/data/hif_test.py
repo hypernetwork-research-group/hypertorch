@@ -168,15 +168,15 @@ def mock_hypergraph_two_missing() -> HIFHypergraph:
     return HIFHypergraph(
         network_type="undirected",
         nodes=[
-            {"node": "0", "attrs": {}},
-            {"node": "1", "attrs": {"label": "classification"}},
-            {"node": "2", "attrs": {}},
+            {"node": "10", "attrs": {}},
+            {"node": "20", "attrs": {"label": "classification"}},
+            {"node": "30", "attrs": {}},
         ],
         hyperedges=[{"edge": "0", "attrs": {"weight": 1.0}}],
         incidences=[
-            {"node": "0", "edge": "0"},
-            {"node": "1", "edge": "0"},
-            {"node": "2", "edge": "0"},
+            {"node": "10", "edge": "0"},
+            {"node": "20", "edge": "0"},
+            {"node": "30", "edge": "0"},
         ],
     )
 
@@ -1103,7 +1103,7 @@ def test_process_hypergraph_with_label_values(mock_hypergraph_with_labels):
     "fixture_name, expected_missing_ids",
     [
         pytest.param("mock_hypergraph_with_missing_labels", "['1']", id="one_label_missing"),
-        pytest.param("mock_hypergraph_two_missing", "['0', '2']", id="two_labels_missing"),
+        pytest.param("mock_hypergraph_two_missing", "['10', '30']", id="two_labels_missing"),
         pytest.param("mock_hypergraph_attrs_missing", "['0', '1']", id="attrs_key_missing"),
     ],
 )
