@@ -13,6 +13,7 @@ from hypertorch.integration_tests.common import (
 )
 
 excluded_datasets = exclude_datasets()
+dataset_names = [name for name in list_datasets() if name not in excluded_datasets]
 
 NETWORK_ERROR_TERMS = [
     "429",
@@ -56,11 +57,7 @@ def _is_network_download_failure(exception: BaseException) -> bool:
 @pytest.mark.flaky(reruns=3, reruns_delay=10, rerun_show_tracebacks=True)
 @pytest.mark.parametrize(
     "dataset_name",
-    [
-        pytest.param(dataset_name, id=f"{dataset_name}")
-        for dataset_name in list_datasets()
-        if dataset_name not in excluded_datasets
-    ],
+    [pytest.param(name, id=name) for name in dataset_names],
 )
 @pytest.mark.integration
 def test_all_supported_datasets_load(dataset_name):
@@ -75,12 +72,11 @@ def test_all_supported_datasets_load(dataset_name):
 @pytest.mark.flaky(reruns=3, reruns_delay=5 * 60, rerun_show_tracebacks=True)
 @pytest.mark.integration
 def test_all_supported_datasets_load_from_hf(request):
-    datasets = list_datasets()
     response = requests.Response()
     response.status_code = 404
     response._content = b""
 
-    for dataset_name in datasets:
+    for dataset_name in dataset_names:
         try:
             with (
                 patch("hypertorch.data.hif.os.path.exists", return_value=False),

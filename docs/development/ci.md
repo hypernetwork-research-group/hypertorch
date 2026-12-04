@@ -31,7 +31,7 @@ Check [Troubleshooting](../development/ci.md#troubleshooting) for common failure
 
 - The dataset loading and enrichment tests use datasets with at most 10,000 nodes
   and at most 10,000 hyperedges, with an additional exclusion for `citeseer`.
-  The Hugging Face fallback test exercises the full catalogue.
+  The Hugging Face fallback test uses the same filtered dataset list.
 
 - CI uses `uv` to create/manage environments.
 
