@@ -75,7 +75,7 @@
 ## Documentation notes
 
 - Docs are built with `zensical` using `zensical.toml`.
-- Generated site output lives under `docs/site/`; treat it as generated content.
+- Generated site output lives under `site/`; treat it as generated content.
 - When updating contributor-facing instructions, keep `AGENTS.md`, `CONTRIBUTING.md`, and `docs/development/` aligned.
 
 ## Pre-commit

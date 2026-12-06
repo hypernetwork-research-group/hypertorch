@@ -1,6 +1,6 @@
 [project]
 docs_dir = "docs"
-site_dir = "docs/site"
+site_dir = "site"
 watch = ["hypertorch"]
 site_name = "©HyperTorch Documentation"
 site_description = "Documentation for HyperTorch"
