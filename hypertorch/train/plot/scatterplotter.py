@@ -90,134 +90,6 @@ class ScatterPlotter(Plotter):
 
         return saved_plots
 
-    @staticmethod
-    def _calculate_grid_dims(n_plots: int) -> tuple[int, int]:
-        """
-        Calculate balanced grid dimensions dynamically based on subplot count.
-
-        Args:
-            n_plots: Total number of subplots to place on the canvas.
-
-        Returns:
-            dims: Tuple of (n_cols, n_rows) defining the grid layout.
-        """
-        match n_plots:
-            case 1:
-                return 1, 1
-            case 2:
-                return 2, 1
-            case 3:
-                return 3, 1
-            case 4:
-                return 2, 2
-            case _:
-                return 3, math.ceil(n_plots / 3)
-
-    @classmethod
-    def _collect_generalization_data(
-        cls,
-        metrics_list: list[ParsedMetrics],
-        targets: list[str],
-    ) -> dict[str, dict[int, tuple[str, float, float]]]:
-        """
-        Extract final train and validation values for each metric across runs.
-
-        Warns if an experiment run contains train but no val, or val but no train.
-
-        Args:
-            metrics_list: List of parsed experiment metrics.
-            targets: Target metric variables to extract.
-
-        Returns:
-            metric_data: Mapping of metric name to run index and (label, train_val, val_val).
-        """
-        metric_data: dict[str, dict[int, tuple[str, float, float]]] = {}
-
-        for var_name in targets:
-            run_matches: dict[int, tuple[str, float, float]] = {}
-
-            for run_idx, m in enumerate(metrics_list):
-                if var_name not in m:
-                    continue
-
-                df = m.fetch(var_name)
-                splits = [str(s) for s in df["split"].unique()]
-
-                train_split = next((s for s in splits if s.lower() == "train"), None)
-                if train_split is None:
-                    train_split = next((s for s in splits if "train" in s.lower()), None)
-
-                val_split = next(
-                    (s for s in splits if s.lower() in {"val", "validation"}),
-                    None,
-                )
-                if val_split is None:
-                    val_split = next((s for s in splits if "val" in s.lower()), None)
-
-                run_label = m.experiment_name or f"run_{run_idx}"
-
-                if train_split is not None and val_split is None:
-                    warnings.warn(
-                        f"Experiment '{run_label}' has '{train_split}' split for metric "
-                        f"'{var_name}' but no validation split. Skipping run for this metric.",
-                        category=UserWarning,
-                        stacklevel=2,
-                    )
-                    continue
-
-                if val_split is not None and train_split is None:
-                    warnings.warn(
-                        f"Experiment '{run_label}' has '{val_split}' split for metric "
-                        f"'{var_name}' but no training split. Skipping run for this metric.",
-                        category=UserWarning,
-                        stacklevel=2,
-                    )
-                    continue
-
-                if train_split is None or val_split is None:
-                    continue
-
-                df_train = df[df["split"] == train_split]
-                df_val = df[df["split"] == val_split]
-
-                if df_train.empty or df_val.empty:
-                    continue
-
-                final_train = float(df_train["value"].iloc[-1])
-                final_val = float(df_val["value"].iloc[-1])
-
-                run_matches[run_idx] = (run_label, final_train, final_val)
-
-            if run_matches:
-                metric_data[var_name] = run_matches
-
-        return metric_data
-
-    @staticmethod
-    def _partition_metrics(
-        metric_data: dict[str, dict[int, tuple[str, float, float]]],
-    ) -> tuple[list[str], dict[int, list[str]]]:
-        """
-        Partition metrics into multi-run comparisons and single-run metrics.
-
-        Args:
-            metric_data: Mapping of metric names to per-run evaluation points.
-
-        Returns:
-            partitions: Tuple of (comparison_metrics, single_run_metrics_by_run_index).
-        """
-        comparison_metrics: list[str] = []
-        single_run_metrics: dict[int, list[str]] = {}
-
-        for var_name, runs in metric_data.items():
-            if len(runs) >= 2:
-                comparison_metrics.append(var_name)
-            else:
-                run_idx = next(iter(runs.keys()))
-                single_run_metrics.setdefault(run_idx, []).append(var_name)
-
-        return comparison_metrics, single_run_metrics
-
     def _render_subplot(
         self,
         ax: Any,
@@ -383,3 +255,131 @@ class ScatterPlotter(Plotter):
             saved_plots.append(out_path)
 
         return saved_plots
+
+    @classmethod
+    def _collect_generalization_data(
+        cls,
+        metrics_list: list[ParsedMetrics],
+        targets: list[str],
+    ) -> dict[str, dict[int, tuple[str, float, float]]]:
+        """
+        Extract final train and validation values for each metric across runs.
+
+        Warns if an experiment run contains train but no val, or val but no train.
+
+        Args:
+            metrics_list: List of parsed experiment metrics.
+            targets: Target metric variables to extract.
+
+        Returns:
+            metric_data: Mapping of metric name to run index and (label, train_val, val_val).
+        """
+        metric_data: dict[str, dict[int, tuple[str, float, float]]] = {}
+
+        for var_name in targets:
+            run_matches: dict[int, tuple[str, float, float]] = {}
+
+            for run_idx, m in enumerate(metrics_list):
+                if var_name not in m:
+                    continue
+
+                df = m.fetch(var_name)
+                splits = [str(s) for s in df["split"].unique()]
+
+                train_split = next((s for s in splits if s.lower() == "train"), None)
+                if train_split is None:
+                    train_split = next((s for s in splits if "train" in s.lower()), None)
+
+                val_split = next(
+                    (s for s in splits if s.lower() in {"val", "validation"}),
+                    None,
+                )
+                if val_split is None:
+                    val_split = next((s for s in splits if "val" in s.lower()), None)
+
+                run_label = m.experiment_name or f"run_{run_idx}"
+
+                if train_split is not None and val_split is None:
+                    warnings.warn(
+                        f"Experiment '{run_label}' has '{train_split}' split for metric "
+                        f"'{var_name}' but no validation split. Skipping run for this metric.",
+                        category=UserWarning,
+                        stacklevel=2,
+                    )
+                    continue
+
+                if val_split is not None and train_split is None:
+                    warnings.warn(
+                        f"Experiment '{run_label}' has '{val_split}' split for metric "
+                        f"'{var_name}' but no training split. Skipping run for this metric.",
+                        category=UserWarning,
+                        stacklevel=2,
+                    )
+                    continue
+
+                if train_split is None or val_split is None:
+                    continue
+
+                df_train = df[df["split"] == train_split]
+                df_val = df[df["split"] == val_split]
+
+                if df_train.empty or df_val.empty:
+                    continue
+
+                final_train = float(df_train["value"].iloc[-1])
+                final_val = float(df_val["value"].iloc[-1])
+
+                run_matches[run_idx] = (run_label, final_train, final_val)
+
+            if run_matches:
+                metric_data[var_name] = run_matches
+
+        return metric_data
+
+    @staticmethod
+    def _calculate_grid_dims(n_plots: int) -> tuple[int, int]:
+        """
+        Calculate balanced grid dimensions dynamically based on subplot count.
+
+        Args:
+            n_plots: Total number of subplots to place on the canvas.
+
+        Returns:
+            dims: Tuple of (n_cols, n_rows) defining the grid layout.
+        """
+        match n_plots:
+            case 1:
+                return 1, 1
+            case 2:
+                return 2, 1
+            case 3:
+                return 3, 1
+            case 4:
+                return 2, 2
+            case _:
+                return 3, math.ceil(n_plots / 3)
+
+    @staticmethod
+    def _partition_metrics(
+        metric_data: dict[str, dict[int, tuple[str, float, float]]],
+    ) -> tuple[list[str], dict[int, list[str]]]:
+        """
+        Partition metrics into multi-run comparisons and single-run metrics.
+
+        Args:
+            metric_data: Mapping of metric names to per-run evaluation points.
+
+        Returns:
+            partitions: Tuple of (comparison_metrics, single_run_metrics_by_run_index).
+        """
+        comparison_metrics: list[str] = []
+        single_run_metrics: dict[int, list[str]] = {}
+
+        for var_name, runs in metric_data.items():
+            if len(runs) >= 2:
+                comparison_metrics.append(var_name)
+            else:
+                run_idx = next(iter(runs.keys()))
+                single_run_metrics.setdefault(run_idx, []).append(var_name)
+
+        return comparison_metrics, single_run_metrics

@@ -39,6 +39,27 @@ class Plotter(ABC):
         "D",
     ]
 
+    @abstractmethod
+    def plot(
+        self,
+        metrics: ParsedMetrics | Sequence[ParsedMetrics],
+        metric_names: list[str] | None = None,
+        output_dir: str | Path | None = None,
+        create_subfolder: bool = True,
+    ) -> list[Path]:
+        """
+        Render and save plot images from parsed metrics.
+
+        Args:
+            metrics: Single ParsedMetrics or sequence of metrics to plot.
+            metric_names: Optional subset of metric variables to plot.
+            output_dir: Optional destination path for plot outputs.
+            create_subfolder: Whether to save inside a 'plots' subfolder.
+
+        Returns:
+            paths: List of file paths to generated plot images.
+        """
+
     @staticmethod
     def _is_plotting_available() -> bool:
         """
@@ -304,24 +325,3 @@ class Plotter(ABC):
         plots_dir = base_dir / "plots" if create_subfolder else base_dir
         plots_dir.mkdir(parents=True, exist_ok=True)
         return plots_dir
-
-    @abstractmethod
-    def plot(
-        self,
-        metrics: ParsedMetrics | Sequence[ParsedMetrics],
-        metric_names: list[str] | None = None,
-        output_dir: str | Path | None = None,
-        create_subfolder: bool = True,
-    ) -> list[Path]:
-        """
-        Render and save plot images from parsed metrics.
-
-        Args:
-            metrics: Single ParsedMetrics or sequence of metrics to plot.
-            metric_names: Optional subset of metric variables to plot.
-            output_dir: Optional destination path for plot outputs.
-            create_subfolder: Whether to save inside a 'plots' subfolder.
-
-        Returns:
-            paths: List of file paths to generated plot images.
-        """

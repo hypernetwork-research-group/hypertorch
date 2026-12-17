@@ -42,59 +42,6 @@ class LogParser:
             Path, list[Path]
         ] = {}  # Once explored, retrieving csv is an O(1) operation
 
-    @staticmethod
-    def _safe_mtime(entry: os.DirEntry) -> float:
-        """
-        Safely fetch the modification time from a filesystem DirEntry.
-
-        Args:
-            entry: Directory entry object from an active scandir iterator.
-
-        Returns:
-            mtime: Last modification timestamp in seconds since epoch, or 0.0 on error.
-        """
-        try:
-            return entry.stat().st_mtime
-        except OSError:
-            return 0.0
-
-    @classmethod
-    def _iter_csvs(cls, root: str | Path, max_depth: int = 4) -> Iterator[Path]:
-        """
-        Explore directory depth-first yielding CSV files ordered newest to oldest.
-
-        Prunes non-metric directories such as checkpoint and weight folders.
-
-        Args:
-            root: Root directory path to begin scanning.
-            max_depth: Maximum recursion depth from root. Defaults to 4.
-
-        Yields:
-            csv_path: Paths to matching .csv files.
-        """
-        skip_dirs = {"comparison"}
-
-        def _walk(current: str, depth: int) -> Iterator[Path]:
-            if depth > max_depth:
-                return
-            try:
-                with os.scandir(current) as it:
-                    entries = list(it)
-            except OSError:
-                return
-
-            entries.sort(key=cls._safe_mtime, reverse=True)
-
-            for entry in entries:
-                if entry.is_file() and entry.name.lower().endswith(".csv"):
-                    yield Path(entry.path)
-
-            for entry in entries:
-                if entry.is_dir() and entry.name.lower() not in skip_dirs:
-                    yield from _walk(entry.path, depth + 1)
-
-        yield from _walk(str(root), 1)
-
     @property
     def base_logs_dir(self) -> Path:
         """
@@ -143,35 +90,6 @@ class LogParser:
             NotADirectoryError: If new_base_dir is not a directory.
         """
         self._base_logs_dir = validate_base_dir(new_base_dir)
-
-    def _normalize_path(self, path: str | Path) -> Path:
-        """
-        Resolve path against the working directory or fallback to base_logs_dir.
-
-        Args:
-            path: Target path to resolve.
-
-        Returns:
-            target: Absolute, normalized Path instance.
-        """
-        target = Path(path)
-        if not target.is_absolute() and not target.exists():
-            target = self._base_logs_dir / target
-        return target.resolve()
-
-    def _register_csv(self, csv_path: Path) -> None:
-        """
-        Link a CSV file path with its parent directory in the internal lookup cache.
-
-        Args:
-            csv_path: Path to the CSV file to link.
-        """
-        resolved_csv = csv_path.resolve()
-        run_dir = resolved_csv.parent.resolve()
-        if run_dir not in self._dir_to_csvs:
-            self._dir_to_csvs[run_dir] = []
-        if resolved_csv not in self._dir_to_csvs[run_dir]:
-            self._dir_to_csvs[run_dir].append(resolved_csv)
 
     def get_csvs_for_directory(self, directory: str | Path) -> list[Path]:
         """
@@ -542,3 +460,85 @@ class LogParser:
             )
 
         return raw_df, resolved_path
+
+    def _normalize_path(self, path: str | Path) -> Path:
+        """
+        Resolve path against the working directory or fallback to base_logs_dir.
+
+        Args:
+            path: Target path to resolve.
+
+        Returns:
+            target: Absolute, normalized Path instance.
+        """
+        target = Path(path)
+        if not target.is_absolute() and not target.exists():
+            target = self._base_logs_dir / target
+        return target.resolve()
+
+    def _register_csv(self, csv_path: Path) -> None:
+        """
+        Link a CSV file path with its parent directory in the internal lookup cache.
+
+        Args:
+            csv_path: Path to the CSV file to link.
+        """
+        resolved_csv = csv_path.resolve()
+        run_dir = resolved_csv.parent.resolve()
+        if run_dir not in self._dir_to_csvs:
+            self._dir_to_csvs[run_dir] = []
+        if resolved_csv not in self._dir_to_csvs[run_dir]:
+            self._dir_to_csvs[run_dir].append(resolved_csv)
+
+    @classmethod
+    def _iter_csvs(cls, root: str | Path, max_depth: int = 4) -> Iterator[Path]:
+        """
+        Explore directory depth-first yielding CSV files ordered newest to oldest.
+
+        Prunes non-metric directories such as checkpoint and weight folders.
+
+        Args:
+            root: Root directory path to begin scanning.
+            max_depth: Maximum recursion depth from root. Defaults to 4.
+
+        Yields:
+            csv_path: Paths to matching .csv files.
+        """
+        skip_dirs = {"comparison"}
+
+        def _walk(current: str, depth: int) -> Iterator[Path]:
+            if depth > max_depth:
+                return
+            try:
+                with os.scandir(current) as it:
+                    entries = list(it)
+            except OSError:
+                return
+
+            entries.sort(key=cls._safe_mtime, reverse=True)
+
+            for entry in entries:
+                if entry.is_file() and entry.name.lower().endswith(".csv"):
+                    yield Path(entry.path)
+
+            for entry in entries:
+                if entry.is_dir() and entry.name.lower() not in skip_dirs:
+                    yield from _walk(entry.path, depth + 1)
+
+        yield from _walk(str(root), 1)
+
+    @staticmethod
+    def _safe_mtime(entry: os.DirEntry) -> float:
+        """
+        Safely fetch the modification time from a filesystem DirEntry.
+
+        Args:
+            entry: Directory entry object from an active scandir iterator.
+
+        Returns:
+            mtime: Last modification timestamp in seconds since epoch, or 0.0 on error.
+        """
+        try:
+            return entry.stat().st_mtime
+        except OSError:
+            return 0.0

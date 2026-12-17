@@ -59,65 +59,6 @@ class LinePlotter(Plotter):
 
         return saved_plots
 
-    @staticmethod
-    def _resolve_curve_styling(total_curves: int) -> tuple[float, float]:
-        """Calculate dynamic linewidth and markersize scaled down by curve count."""
-        if total_curves <= 1:
-            return 1.6, 4.0
-        linewidth = max(0.9, 1.6 - (total_curves - 1) * 0.06)
-        markersize = max(2.2, 4.0 - (total_curves - 1) * 0.16)
-        return round(linewidth, 2), round(markersize, 2)
-
-    @staticmethod
-    def _get_split_marker(split_name: str) -> str:
-        """Resolve point marker character based on split category."""
-        clean_split = split_name.lower()
-        if "train" in clean_split:
-            return "o"
-        if "val" in clean_split:
-            return "s"
-        return "d"
-
-    @staticmethod
-    def _draw_singular(ax: Any, val: float, color: Any, zorder: int, label: str) -> None:
-        """Render a horizontal reference line for single-point evaluations."""
-        ax.axhline(
-            y=val,
-            color=color,
-            linestyle=":",
-            linewidth=1.3,
-            alpha=0.8,
-            zorder=zorder,
-            label=f"{label}: {val:.4f}",
-        )
-
-    @staticmethod
-    def _draw_curve(
-        ax: Any,
-        group: pd.DataFrame,
-        x_col: str,
-        color: Any,
-        marker: str | None,
-        zorder: int,
-        label: str,
-        linewidth: float,
-        markersize: float,
-    ) -> None:
-        """Render a continuous line progression across training epochs or steps."""
-        sorted_group = group.sort_values(by=x_col)
-        ax.plot(
-            sorted_group[x_col],
-            sorted_group["value"],
-            color=color,
-            linestyle="-",
-            linewidth=linewidth,
-            marker=marker,
-            markersize=markersize if marker else None,
-            markeredgewidth=0.5 if marker else None,
-            zorder=zorder,
-            label=label,
-        )
-
     def _render_metric_plot(
         self,
         var_name: str,
@@ -228,3 +169,62 @@ class LinePlotter(Plotter):
         plt.savefig(output_path, dpi=300, bbox_inches="tight")
         plt.close(fig)
         return output_path
+
+    @staticmethod
+    def _resolve_curve_styling(total_curves: int) -> tuple[float, float]:
+        """Calculate dynamic linewidth and markersize scaled down by curve count."""
+        if total_curves <= 1:
+            return 1.6, 4.0
+        linewidth = max(0.9, 1.6 - (total_curves - 1) * 0.06)
+        markersize = max(2.2, 4.0 - (total_curves - 1) * 0.16)
+        return round(linewidth, 2), round(markersize, 2)
+
+    @staticmethod
+    def _get_split_marker(split_name: str) -> str:
+        """Resolve point marker character based on split category."""
+        clean_split = split_name.lower()
+        if "train" in clean_split:
+            return "o"
+        if "val" in clean_split:
+            return "s"
+        return "d"
+
+    @staticmethod
+    def _draw_singular(ax: Any, val: float, color: Any, zorder: int, label: str) -> None:
+        """Render a horizontal reference line for single-point evaluations."""
+        ax.axhline(
+            y=val,
+            color=color,
+            linestyle=":",
+            linewidth=1.3,
+            alpha=0.8,
+            zorder=zorder,
+            label=f"{label}: {val:.4f}",
+        )
+
+    @staticmethod
+    def _draw_curve(
+        ax: Any,
+        group: pd.DataFrame,
+        x_col: str,
+        color: Any,
+        marker: str | None,
+        zorder: int,
+        label: str,
+        linewidth: float,
+        markersize: float,
+    ) -> None:
+        """Render a continuous line progression across training epochs or steps."""
+        sorted_group = group.sort_values(by=x_col)
+        ax.plot(
+            sorted_group[x_col],
+            sorted_group["value"],
+            color=color,
+            linestyle="-",
+            linewidth=linewidth,
+            marker=marker,
+            markersize=markersize if marker else None,
+            markeredgewidth=0.5 if marker else None,
+            zorder=zorder,
+            label=label,
+        )
