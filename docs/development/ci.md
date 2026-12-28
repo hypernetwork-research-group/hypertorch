@@ -29,6 +29,12 @@ Check [Troubleshooting](../development/ci.md#troubleshooting) for common failure
 
 ## Notes
 
+- A new CI run for a pull request cancels the previous CI run for that PR.
+  Pushes to `main` run independently.
+
+- Within each CI run, macOS unit tests run one Python version at a time
+  to reduce demand for hosted runners. If one version fails, the others still run.
+
 - The dataset loading and enrichment tests use datasets with at most 10,000 nodes
   and at most 10,000 hyperedges, with an additional exclusion for `citeseer`.
   The Hugging Face fallback test uses the same filtered dataset list.
