@@ -21,7 +21,7 @@ Our CI relies on [GitHub-hosted runners](https://docs.github.com/en/actions/refe
 
 The current CI matrix tests these runner labels:
 - `ubuntu-latest`, `ubuntu-24.04`, and `ubuntu-24.04-arm`.
-- `macos-latest` and `macos-26`.
+- `macos-latest`.
 - `windows-latest` and `windows-2025-vs2026`.
 
 We do not support these platforms:
@@ -36,7 +36,7 @@ We do not support these platforms:
 | Linux | 4 | 16 GB | 14 GB | arm64 | ubuntu-24.04-arm | :heavy_check_mark: |
 | Windows | 4 | 16 GB | 14 GB | arm64 | windows-11-arm | :x: |
 | macOS | 4 | 14 GB | 14 GB | Intel | macos-26-intel | :x: |
-| macOS | 3 (M1) | 7 GB | 14 GB | arm64 | macos-latest, macos-26 | :heavy_check_mark: |
+| macOS | 3 (M1) | 7 GB | 14 GB | arm64 | macos-latest | :heavy_check_mark: |
 
 ## Security policy
 
