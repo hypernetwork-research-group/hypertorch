@@ -15,7 +15,7 @@ Check [Troubleshooting](../development/ci.md#troubleshooting) for common failure
 | Integration tests | `.github/workflows/ci.yaml`; `.github/workflows/daily_ci.yaml` | PRs; pushes to `main`; daily schedule; manual dispatch | CI: Ubuntu, Python 3.10 and 3.14; Daily CI: Ubuntu, macOS, Windows, Python 3.10–3.14 | `pytest -n auto -m "integration"` | `make i-test` |
 | Coverage upload (Codecov) | `.github/workflows/coverage.yaml` | pushes to `main` | Ubuntu; Python 3.14 | Generates `coverage.xml` and uploads coverage + JUnit test results to Codecov | `uv run pytest --cov --cov-branch --cov-report=xml` |
 | Docs build (deploy) | `.github/workflows/docs.yaml` | pushes to `main`; manual dispatch | Ubuntu; Python 3.14 | Installs docs deps and runs `zensical build --clean`, then deploys `docs/site` to GitHub Pages | `make docs-build` |
-| Release test | `.github/workflows/weekly_ci.yaml` | cron job every week; manual dispatch | CI: Ubuntu, Python 3.10 and 3.14; Daily CI: Ubuntu, macOS, Windows, Python 3.10–3.14 | Download latest release of HyperTorch and run all example folders | `bash scripts/run_examples.sh` |
+| Release test | `.github/workflows/weekly_ci.yaml` | Weekly and manual runs | Ubuntu, macOS, Windows, Python 3.10–3.14 | Install the published package and run the latest tag's examples | `bash scripts/weekly_run.sh <tag>` in a clean environment with the published package installed |
 | Security scan (dependabot) | `.github/dependabot.yaml` | cron job every week | Ubuntu; Python 3.14 | Check if new versions of dependencies exist | - |
 | Security scan (zizmor) | `.github/workflows/security.yaml` | PR; pushes to `main`| Ubuntu; Python 3.14 | Check for known vulnerabilities in dependencies | - |
 
@@ -31,9 +31,6 @@ Check [Troubleshooting](../development/ci.md#troubleshooting) for common failure
 
 - A new CI run for a pull request cancels the previous CI run for that PR.
   Pushes to `main` run independently.
-
-- Within each CI run, macOS unit tests run one Python version at a time
-  to reduce demand for hosted runners. If one version fails, the others still run.
 
 - The dataset loading and enrichment tests use datasets with at most 10,000 nodes
   and at most 10,000 hyperedges, with an additional exclusion for `citeseer`.
@@ -53,6 +50,25 @@ Check [Troubleshooting](../development/ci.md#troubleshooting) for common failure
     ```bash
     make i-test
     ```
+
+## macOS test results
+
+Each CI run for a PR or a push to `main` uses one macOS runner for Python 3.10–3.14.
+Daily CI does the same for unit and integration tests. Each Python version
+uses a fresh virtual environment. A failed build skips tests for that version.
+Daily integration tests still run after a unit test failure. Later versions
+continue, and any failure fails the job.
+
+Weekly CI runs the miscellaneous examples for all five versions on one runner.
+Node classification and hyperlink prediction can each take nearly six hours
+per version, so each suite and version gets a separate job. The 11 weekly
+macOS jobs run one at a time.
+
+Open the macOS job in GitHub Actions to follow the named Python steps and
+expand the logs for each phase. When the job finishes, the run summary shows
+the results and elapsed time per version, with up to 20 failing test or example
+identifiers per phase. A dash means the phase did not run. If GitHub cannot
+allocate a runner, check the job annotations instead.
 
 ## Troubleshooting
 

@@ -1,0 +1,83 @@
+name: macOS tests
+
+on:
+  workflow_call:
+    inputs:
+      suite:
+        required: true
+        type: string
+      python-version:
+        type: string
+        default: all
+      tag:
+        type: string
+    secrets:
+      HF_DOWNLOAD_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: macOS (${{ inputs.suite }})
+    runs-on: macos-latest
+    env:
+      SUITE: ${{ inputs.suite }}
+      TAG_TO_CHECK: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        id: uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: "false"
+
+      # Keep failures visible while allowing later Python versions to run.
+      - name: Python 3.10
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' && (inputs.python-version == 'all' || inputs.python-version == '3.10') }}
+        env:
+          HF_DOWNLOAD_TOKEN: ${{ secrets.HF_DOWNLOAD_TOKEN }}
+        run: bash scripts/macos_tests.sh 3.10
+
+      - name: Python 3.11
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' && (inputs.python-version == 'all' || inputs.python-version == '3.11') }}
+        env:
+          HF_DOWNLOAD_TOKEN: ${{ secrets.HF_DOWNLOAD_TOKEN }}
+        run: bash scripts/macos_tests.sh 3.11
+
+      - name: Python 3.12
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' && (inputs.python-version == 'all' || inputs.python-version == '3.12') }}
+        env:
+          HF_DOWNLOAD_TOKEN: ${{ secrets.HF_DOWNLOAD_TOKEN }}
+        run: bash scripts/macos_tests.sh 3.12
+
+      - name: Python 3.13
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' && (inputs.python-version == 'all' || inputs.python-version == '3.13') }}
+        env:
+          HF_DOWNLOAD_TOKEN: ${{ secrets.HF_DOWNLOAD_TOKEN }}
+        run: bash scripts/macos_tests.sh 3.13
+
+      - name: Python 3.14
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' && (inputs.python-version == 'all' || inputs.python-version == '3.14') }}
+        env:
+          HF_DOWNLOAD_TOKEN: ${{ secrets.HF_DOWNLOAD_TOKEN }}
+        run: bash scripts/macos_tests.sh 3.14
+
+      - name: Summarize macOS results
+        if: ${{ !cancelled() && steps.uv.outcome == 'success' }}
+        run: |
+          {
+            echo "### macOS — $SUITE"
+            echo "| Python | Build | Unit | Integration | Examples | Duration |"
+            echo "| --- | --- | --- | --- | --- | --- |"
+            cat "$RUNNER_TEMP/macos-results.md"
+            if [[ -s "$RUNNER_TEMP/macos-failures.md" ]]; then
+              echo
+              echo "#### Failures"
+              cat "$RUNNER_TEMP/macos-failures.md"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

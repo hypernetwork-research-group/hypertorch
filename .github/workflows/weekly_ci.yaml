@@ -99,44 +99,23 @@ jobs:
           curl -fsSL "$WEEKLY_SCRIPT_URL" | bash -s -- "$TAG_TO_CHECK"
 
   test-macos-arm:
-    name: macOS (${{ matrix.suite.name }}, Python ${{ matrix.python-version }})
+    name: macOS (${{ matrix.suite }}, Python ${{ matrix.python-version }})
     needs: retrieve-latest-tag-and-weekly-script-url
-    runs-on: macos-latest
-    env:
-      TAG_TO_CHECK: ${{ needs.retrieve-latest-tag-and-weekly-script-url.outputs.tag }}
-      WEEKLY_SCRIPT_URL: ${{ needs.retrieve-latest-tag-and-weekly-script-url.outputs.weekly_script_url }}
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        suite:
-          - name: misc
-            folders: dataset,enrichment,sampling,splitting,train
-          - name: node-classification
-            folders: node_classification
-          - name: hyperlink-prediction
-            folders: hyperlink_prediction
+        # The long suites can each approach the six-hour limit on a single Python version.
+        suite: [node_classification, hyperlink_prediction]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
-
-    steps:
-      - name: Install uv with Python ${{ matrix.python-version }}
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with:
-          python-version: ${{ matrix.python-version }}
-          enable-cache: "false"
-          ignore-empty-workdir: "true"
-
-      - name: Download and run examples
-        env:
-          EXAMPLE_FOLDERS: ${{ matrix.suite.folders }}
-        shell: bash
-        run: |
-          uv venv macos-env
-          source macos-env/bin/activate || source macos-env/Scripts/activate
-          uv pip install "torch>=2.12.0,<2.13.0" --index-url https://download.pytorch.org/whl/cpu
-          uv pip install pyg-lib --find-links https://data.pyg.org/whl/torch-2.12.0+cpu.html
-          uv pip install hypertorch
-          curl -fsSL "$WEEKLY_SCRIPT_URL" | bash -s -- "$TAG_TO_CHECK" "$EXAMPLE_FOLDERS"
+        include:
+          - suite: misc
+            python-version: all
+    uses: ./.github/workflows/macos_tests.yaml
+    with:
+      suite: ${{ matrix.suite }}
+      python-version: ${{ matrix.python-version }}
+      tag: ${{ needs.retrieve-latest-tag-and-weekly-script-url.outputs.tag }}
 
   test-windows-x86:
     needs: retrieve-latest-tag-and-weekly-script-url
