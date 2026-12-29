@@ -144,7 +144,7 @@ jobs:
           make i-test
 
   test-macos:
-    uses: ./.github/workflows/macos_tests.yaml
+    uses: $/.github/workflows/macos_tests.yaml
     with:
       suite: daily
     secrets:

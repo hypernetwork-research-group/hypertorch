@@ -111,7 +111,7 @@ jobs:
         include:
           - suite: misc
             python-version: all
-    uses: ./.github/workflows/macos_tests.yaml
+    uses: $/.github/workflows/macos_tests.yaml
     with:
       suite: ${{ matrix.suite }}
       python-version: ${{ matrix.python-version }}
